@@ -1,0 +1,17 @@
+package fr.epita.equipe.itadaki;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** PostgreSQL temporaire pour les tests (Docker doit etre demarre). */
+@TestConfiguration(proxyBeanMethods = false)
+class PostgresTestConfiguration {
+
+	@Bean
+	@ServiceConnection
+	PostgreSQLContainer postgres() {
+		return new PostgreSQLContainer("postgres:17");
+	}
+}
