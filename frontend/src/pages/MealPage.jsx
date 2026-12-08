@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../api/index.js'
 import AnalysisHistory from '../components/AnalysisHistory.jsx'
 import CorrectionForm from '../components/CorrectionForm.jsx'
@@ -20,6 +20,9 @@ export default function MealPage() {
 
 function Meal({ id }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo = location.state?.from ?? '/'
+  const returnLabel = returnTo === '/history' ? 'Retour à l’historique' : 'Retour à l’analyse'
   const [mode, setMode] = useState(null) // 'feedback' | 'correction' | 'delete'
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState(null)
@@ -42,6 +45,7 @@ function Meal({ id }) {
   if (result.error) {
     return (
       <div className="card">
+        <Link className="back-link" to={returnTo}>← {returnLabel}</Link>
         <p className="error" role="alert">{result.error.message}</p>
         <button className="button" onClick={() => { setResult({}); setAttempt(attempt + 1) }}>
           Réessayer
@@ -75,6 +79,8 @@ function Meal({ id }) {
   const update = (action) => run(action, (updated) => setResult({ meal: updated }))
 
   return (
+    <>
+    <Link className="back-link meal-back-link" to={returnTo}>← {returnLabel}</Link>
     <article className="card meal">
       <div className="column">
         <img className="photo" src={meal.photoUrl} alt={current.dishName} />
@@ -161,5 +167,6 @@ function Meal({ id }) {
         )}
       </div>
     </article>
+    </>
   )
 }
