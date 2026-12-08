@@ -7,7 +7,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** PostgreSQL temporaire pour les tests (Docker doit etre demarre). */
 @TestConfiguration(proxyBeanMethods = false)
-class PostgresTestConfiguration {
+public class PostgresTestConfiguration {
 
 	@Bean
 	@ServiceConnection
