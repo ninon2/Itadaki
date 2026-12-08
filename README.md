@@ -9,7 +9,7 @@ Java 21, Node 22, Docker (base de données et tests), une clé API Groq.
 ```bash
 # Back (port 8080)
 cd backend
-cp -n .env.example .env   # puis renseigner GROQ_API_KEY et DB_PASSWORD
+cp -n .env.example .env   # puis renseigner GROQ_API_KEY (clé gsk_…), DB_PASSWORD, et DB_PORT si 5432 est pris
 docker compose --env-file .env -f ../compose.yaml up -d   # PostgreSQL
 ./mvnw spring-boot:run
 
