@@ -1,6 +1,125 @@
+:root {
+  --bg: #faf7f2;
+  --card: #fff;
+  --text: #1f2a24;
+  --muted: #5d6a62;
+  --primary: #3f6b4f;
+  --accent: #b84a17;
+  --carbs: #b7791f;
+  --fat: #9b4f7c;
+  --protein: #2f6fb0;
+  --border: #e5ded1;
+}
+
+* { box-sizing: border-box; }
+
 body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
   font-family: system-ui, sans-serif;
-  max-width: 60rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  line-height: 1.5;
+}
+
+.header { background: var(--primary); padding: 0.75rem 1rem; }
+.logo { color: #fff; text-decoration: none; font-size: 1.3rem; font-weight: 700; }
+.logo span { font-size: 0.85rem; font-weight: 400; margin-left: 0.5rem; }
+
+.page { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+
+h1 { margin: 0; font-size: 1.4rem; }
+h2 { margin: 0; font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  border: 2px dashed var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.dropzone img, .photo { width: 100%; max-height: 20rem; object-fit: cover; border-radius: 0.75rem; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field input { font: inherit; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; }
+
+.button {
+  display: inline-block;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.6rem;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+}
+.button.secondary { background: transparent; color: var(--primary); }
+.button:disabled { opacity: 0.5; cursor: default; }
+.button:focus-within, .button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.error { color: var(--accent); font-weight: 600; }
+
+.calories { font-size: 3rem; font-weight: 700; line-height: 1.1; }
+.calories small { font-size: 1rem; font-weight: 400; }
+
+.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.75rem 0 0; }
+.macro { border-top: 4px solid; background: var(--bg); border-radius: 0.4rem; padding: 0.5rem; }
+.macro dt { color: var(--muted); font-size: 0.85rem; }
+.macro dd { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.macro.carbs { border-color: var(--carbs); }
+.macro.fat { border-color: var(--fat); }
+.macro.protein { border-color: var(--protein); }
+
+.ingredients { list-style: none; margin: 0; padding: 0; }
+.ingredients li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+
+.button.accent { background: var(--accent); border-color: var(--accent); }
+.link-button { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
+.panel { display: flex; flex-direction: column; gap: 0.75rem; background: var(--bg); border-radius: 0.75rem; padding: 0.75rem; }
+.panel input, .panel textarea { font: inherit; min-width: 0; width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; }
+.macro-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.ingredient-row { display: grid; grid-template-columns: 1fr 6rem auto; gap: 0.5rem; }
+
+.history { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.history li { display: flex; flex-direction: column; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+
+.dropzone.dragging { border-color: var(--primary); background: var(--bg); }
+
+/* « Prendre une photo » n'a de sens que sur un appareil tactile */
+@media (hover: hover) and (pointer: fine) {
+  .touch-only { display: none; }
+}
+
+.column { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+/* Grand ecran : la fiche repas passe sur deux colonnes */
+@media (min-width: 56rem) {
+  .page:has(.meal) { max-width: 64rem; }
+  .meal { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1.5rem; }
+}
+
+/* Petits telephones */
+@media (max-width: 24rem) {
+  .macro-inputs { grid-template-columns: 1fr; }
+  .ingredient-row { grid-template-columns: 1fr 4.5rem auto; }
+  .ingredient-row .button { padding: 0.5rem 0.65rem; }
 }
