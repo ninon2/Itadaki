@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Spinner from './Spinner.jsx'
 
 /** « L'IA s'est trompée » : l'indication part pour une nouvelle analyse (3 à 500 caractères). */
 export default function FeedbackForm({ busy, onSubmit, onCancel }) {
@@ -26,7 +27,7 @@ export default function FeedbackForm({ busy, onSubmit, onCancel }) {
       </label>
       <div className="row">
         <button className="button" disabled={busy || text.length < 3}>
-          {busy ? 'Nouvelle analyse…' : 'Relancer l’analyse'}
+          {busy ? <><Spinner label="Nouvelle analyse" /> Nouvelle analyse…</> : 'Relancer l’analyse'}
         </button>
         <button type="button" className="button secondary" disabled={busy} onClick={onCancel}>
           Annuler

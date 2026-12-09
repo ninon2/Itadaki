@@ -3,6 +3,7 @@ import AnalyzePage from './pages/AnalyzePage.jsx'
 import MealPage from './pages/MealPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
+import CoachPage from './pages/CoachPage.jsx'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
           <NavLink to="/">Analyser</NavLink>
           <NavLink to="/history">Historique</NavLink>
           <NavLink to="/dashboard">Évolution</NavLink>
+          <NavLink to="/coach">Coach</NavLink>
         </nav>
       </header>
       <main className="page">
@@ -23,6 +25,7 @@ export default function App() {
           <Route path="/meals/:id" element={<MealPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/coach" element={<CoachPage />} />
           <Route path="*" element={<p>Page introuvable.</p>} />
         </Routes>
       </main>

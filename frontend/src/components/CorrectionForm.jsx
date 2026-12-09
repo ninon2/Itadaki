@@ -1,19 +1,16 @@
 import { useState } from 'react'
+import Spinner from './Spinner.jsx'
 
-const MACROS = [
-  ['carbsG', 'Glucides (g)'],
-  ['fatG', 'Lipides (g)'],
-  ['proteinG', 'Protéines (g)'],
-]
+const signature = (list) =>
+  JSON.stringify(list.map((i) => [i.name.trim(), i.quantityG === '' || i.quantityG == null ? null : Number(i.quantityG)]))
 
-/** Correction manuelle. Les calories sont recalculées par le back. */
-export default function CorrectionForm({ analysis, busy, onSubmit, onCancel }) {
+/**
+ * Correction du plat : on modifie le nom et les ingredients, jamais les totaux.
+ * - ingredients modifies : l'IA refait tous les calculs (route « nouvelle analyse ») ;
+ * - seul le nom change : les totaux de l'analyse en cours sont conserves.
+ */
+export default function CorrectionForm({ analysis, busy, onSubmit, onRecalculate, onCancel }) {
   const [dishName, setDishName] = useState(analysis.dishName)
-  const [macros, setMacros] = useState({
-    carbsG: analysis.carbsG,
-    fatG: analysis.fatG,
-    proteinG: analysis.proteinG,
-  })
   const [ingredients, setIngredients] = useState(() =>
     analysis.ingredients.map((i, key) => ({ key, name: i.name, quantityG: i.quantityG ?? '' })),
   )
@@ -22,19 +19,35 @@ export default function CorrectionForm({ analysis, busy, onSubmit, onCancel }) {
   const change = (key, field, value) =>
     setIngredients(ingredients.map((i) => (i.key === key ? { ...i, [field]: value } : i)))
 
+  const cleaned = ingredients.filter((i) => i.name.trim())
+  const ingredientsChanged =
+    signature(ingredients) !== signature(analysis.ingredients.map((i) => ({ ...i, quantityG: i.quantityG ?? null })))
+  const name = dishName.trim()
+
+  // Demande envoyee a l'IA (route « nouvelle analyse », limitee a 500 caracteres)
+  const list = cleaned
+    .map((i) => (i.quantityG === '' ? i.name.trim() : `${i.name.trim()} ${Number(i.quantityG)} g`))
+    .join(', ')
+  const aiRequest =
+    "Voici la liste d'ingrédients corrigée : " +
+    list +
+    '.' +
+    (name !== analysis.dishName ? ` Le plat s'appelle « ${name} ».` : '') +
+    ' Utilise exactement ces ingrédients et ces quantités, et recalcule les totaux.'
+  const tooLong = ingredientsChanged && aiRequest.length > 500
+
   function submit(event) {
     event.preventDefault()
+    if (ingredientsChanged) return onRecalculate(aiRequest)
     onSubmit({
-      dishName: dishName.trim(),
-      carbsG: Number(macros.carbsG),
-      fatG: Number(macros.fatG),
-      proteinG: Number(macros.proteinG),
-      ingredients: ingredients
-        .filter((i) => i.name.trim())
-        .map((i) => ({
-          name: i.name.trim(),
-          quantityG: i.quantityG === '' ? null : Number(i.quantityG),
-        })),
+      dishName: name,
+      carbsG: analysis.carbsG,
+      fatG: analysis.fatG,
+      proteinG: analysis.proteinG,
+      ingredients: cleaned.map((i) => ({
+        name: i.name.trim(),
+        quantityG: i.quantityG === '' ? null : Number(i.quantityG),
+      })),
     })
   }
 
@@ -44,22 +57,6 @@ export default function CorrectionForm({ analysis, busy, onSubmit, onCancel }) {
         Nom du plat
         <input autoFocus required pattern=".*\S.*" value={dishName} onChange={(e) => setDishName(e.target.value)} />
       </label>
-
-      <div className="macro-inputs">
-        {MACROS.map(([key, label]) => (
-          <label key={key} className="field">
-            {label}
-            <input
-              type="number"
-              min="0"
-              step="any"
-              required
-              value={macros[key]}
-              onChange={(e) => setMacros({ ...macros, [key]: e.target.value })}
-            />
-          </label>
-        ))}
-      </div>
 
       <h2>Ingrédients</h2>
       {ingredients.map((i) => (
@@ -95,9 +92,12 @@ export default function CorrectionForm({ analysis, busy, onSubmit, onCancel }) {
         Ajouter un ingrédient
       </button>
 
+      {tooLong && <p className="error">Liste trop longue pour l'IA : retirez quelques ingrédients.</p>}
+      {busy && ingredientsChanged && <p role="status" className="loading"><Spinner label="Recalcul en cours" /> L'IA recalcule les totaux…</p>}
+
       <div className="row">
-        <button className="button" disabled={busy}>
-          {busy ? 'Enregistrement…' : 'Enregistrer la correction'}
+        <button className="button" disabled={busy || tooLong || (ingredientsChanged && cleaned.length === 0)}>
+          {busy ? <><Spinner label="Enregistrement" /> Enregistrement…</> : 'Enregistrer'}
         </button>
         <button type="button" className="button secondary" disabled={busy} onClick={onCancel}>
           Annuler
