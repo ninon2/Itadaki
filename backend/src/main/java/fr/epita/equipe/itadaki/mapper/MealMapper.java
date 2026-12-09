@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import fr.epita.equipe.itadaki.dto.AnalysisResponse;
 import fr.epita.equipe.itadaki.dto.IngredientResponse;
 import fr.epita.equipe.itadaki.dto.MealResponse;
+import fr.epita.equipe.itadaki.dto.MealSummaryResponse;
+import fr.epita.equipe.itadaki.repository.MealSummaryView;
 import fr.epita.equipe.itadaki.entity.Analysis;
 import fr.epita.equipe.itadaki.entity.Meal;
 
@@ -28,6 +30,11 @@ public class MealMapper {
 		return new AnalysisResponse(a.getId(), a.getAttempt(), a.getSource(), a.getFeedback(), a.getDishName(),
 				ingredients, a.getCarbsG(), a.getFatG(), a.getProteinG(), a.getCalories(), a.getConfidence(),
 				a.getComment(), a.getCreatedAt());
+	}
+
+	public MealSummaryResponse toSummary(MealSummaryView view) {
+		return new MealSummaryResponse(view.id(), photoUrl(view.id()), view.eatenAt(), view.dishName(),
+				view.calories(), view.carbsG(), view.fatG(), view.proteinG(), view.attempts());
 	}
 
 	public static String photoUrl(Long mealId) {

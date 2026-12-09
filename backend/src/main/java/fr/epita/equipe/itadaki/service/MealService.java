@@ -1,15 +1,23 @@
 package fr.epita.equipe.itadaki.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.epita.equipe.itadaki.ai.AiDishAnalysis;
 import fr.epita.equipe.itadaki.ai.DishAnalyzer;
 import fr.epita.equipe.itadaki.ai.DishPhoto;
+import fr.epita.equipe.itadaki.dto.CorrectionRequest;
 import fr.epita.equipe.itadaki.dto.MealResponse;
+import fr.epita.equipe.itadaki.dto.MealSummaryResponse;
+import fr.epita.equipe.itadaki.dto.PageResponse;
 import fr.epita.equipe.itadaki.dto.PhotoContent;
 import fr.epita.equipe.itadaki.entity.Analysis;
 import fr.epita.equipe.itadaki.entity.AnalysisSource;
@@ -31,12 +39,15 @@ public class MealService {
 	private final DishAnalyzer analyzer;
 	private final PhotoStorage storage;
 	private final MealMapper mapper;
+	private final TransactionTemplate tx;
 
-	public MealService(MealRepository repository, DishAnalyzer analyzer, PhotoStorage storage, MealMapper mapper) {
+	public MealService(MealRepository repository, DishAnalyzer analyzer, PhotoStorage storage, MealMapper mapper,
+			PlatformTransactionManager transactionManager) {
 		this.repository = repository;
 		this.analyzer = analyzer;
 		this.storage = storage;
 		this.mapper = mapper;
+		this.tx = new TransactionTemplate(transactionManager);
 	}
 
 	/**
@@ -63,6 +74,53 @@ public class MealService {
 		}
 	}
 
+	// Meme principe que create : l'appel a l'IA se fait entre deux courtes transactions
+	public MealResponse reanalyze(Long id, String feedback) {
+		String cleanFeedback = feedback.strip();
+		ReanalysisInput input = tx.execute(status -> {
+			Meal meal = findMeal(id);
+			return new ReanalysisInput(meal.getPhotoKey(), meal.getPhotoContentType(),
+					describe(meal.currentAnalysis()));
+		});
+		DishPhoto photo = new DishPhoto(storage.load(input.photoKey()), input.photoContentType());
+		AiDishAnalysis ai = analyzer.reanalyze(photo, input.previousAnalysis(), cleanFeedback);
+		if (!ai.food()) {
+			throw new NotFoodException(ai.comment());
+		}
+		return tx.execute(status -> addAnalysis(id, toAnalysis(ai, AnalysisSource.AI_WITH_FEEDBACK, cleanFeedback)));
+	}
+
+	// Correction manuelle : pas d'IA, les kcal sont recalculees a partir des macros saisies
+	@Transactional
+	public MealResponse correct(Long id, CorrectionRequest request) {
+		List<Ingredient> ingredients = request.ingredients() == null ? List.of()
+				: request.ingredients()
+					.stream()
+					.map(i -> new Ingredient(i.name().strip(),
+							i.quantityG() == null ? null : NutritionCalculator.round1(i.quantityG()), null, null, null))
+					.toList();
+		Analysis analysis = new Analysis(AnalysisSource.USER, null, request.dishName().strip(), ingredients,
+				NutritionCalculator.fromMacros(request.carbsG(), request.fatG(), request.proteinG()), null, null);
+		return addAnalysis(id, analysis);
+	}
+
+	@Transactional(readOnly = true)
+	public PageResponse<MealSummaryResponse> list(LocalDate from, LocalDate to, int page, int size) {
+		DateRange range = DateRange.optional(from, to);
+		return PageResponse.of(repository.findSummaries(range.start(), range.end(), PageRequest.of(page, size)),
+				mapper::toSummary);
+	}
+
+	// La photo n'est supprimee qu'une fois la suppression en base validee
+	public void delete(Long id) {
+		String photoKey = tx.execute(status -> {
+			Meal meal = repository.findById(id).orElseThrow(() -> new MealNotFoundException(id));
+			repository.delete(meal);
+			return meal.getPhotoKey();
+		});
+		storage.delete(photoKey);
+	}
+
 	@Transactional(readOnly = true)
 	public MealResponse get(Long id) {
 		return mapper.toResponse(findMeal(id));
@@ -72,6 +130,28 @@ public class MealService {
 	public PhotoContent getPhoto(Long id) {
 		Meal meal = repository.findById(id).orElseThrow(() -> new MealNotFoundException(id));
 		return new PhotoContent(storage.load(meal.getPhotoKey()), meal.getPhotoContentType());
+	}
+
+	private record ReanalysisInput(String photoKey, String photoContentType, String previousAnalysis) {
+	}
+
+	private MealResponse addAnalysis(Long id, Analysis analysis) {
+		Meal meal = findMeal(id);
+		meal.addAnalysis(analysis);
+		repository.flush();
+		return mapper.toResponse(meal);
+	}
+
+	// Resume de l'analyse contestee, renvoye a l'IA avec la correction de l'utilisateur
+	static String describe(Analysis analysis) {
+		String ingredients = analysis.getIngredients()
+			.stream()
+			.map(i -> i.getQuantityG() == null ? i.getName() : i.getName() + " (" + i.getQuantityG() + " g)")
+			.collect(Collectors.joining(", "));
+		return "Plat : " + analysis.getDishName() + "\n"
+				+ "Ingrédients : " + (ingredients.isEmpty() ? "non précisés" : ingredients) + "\n"
+				+ "Totaux : glucides " + analysis.getCarbsG() + " g, lipides " + analysis.getFatG()
+				+ " g, protéines " + analysis.getProteinG() + " g, " + analysis.getCalories() + " kcal";
 	}
 
 	private Meal findMeal(Long id) {
