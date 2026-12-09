@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/index.js'
+import Spinner from '../components/Spinner.jsx'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 10 * 1024 * 1024
@@ -78,7 +79,19 @@ export default function AnalyzePage() {
           select(e.dataTransfer.files[0])
         }}
       >
-        {preview ? <img src={preview} alt="Aperçu du plat" /> : <p>Glissez une photo ici</p>}
+        {preview ? (
+          <div className="preview-box">
+            <img src={preview} alt="Aperçu du plat" />
+            {loading && (
+              <div className="busy-overlay" role="status">
+                <Spinner label="Analyse en cours" />
+                <p>L'IA analyse votre assiette…</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p>Glissez une photo ici</p>
+        )}
         <div className="row">
           {picker('Choisir une photo')}
           {picker('Prendre une photo', { capture: 'environment' }, 'touch-only')}
@@ -97,9 +110,8 @@ export default function AnalyzePage() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <button className="button" disabled={!file || loading}>
-        {loading ? 'Analyse en cours…' : 'Analyser'}
+        {loading ? <><Spinner label="Analyse en cours" /> Analyse en cours…</> : 'Analyser'}
       </button>
-      {loading && <p role="status">L'IA regarde votre assiette, cela peut prendre quelques secondes.</p>}
     </form>
   )
 }

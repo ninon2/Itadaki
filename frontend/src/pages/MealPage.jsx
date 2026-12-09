@@ -5,6 +5,8 @@ import AnalysisHistory from '../components/AnalysisHistory.jsx'
 import CorrectionForm from '../components/CorrectionForm.jsx'
 import FeedbackForm from '../components/FeedbackForm.jsx'
 import NutritionCard from '../components/NutritionCard.jsx'
+import Photo from '../components/Photo.jsx'
+import Spinner from '../components/Spinner.jsx'
 
 const date = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'long',
@@ -40,7 +42,7 @@ function Meal({ id }) {
     }
   }, [id, attempt])
 
-  if (!result.meal && !result.error) return <p role="status">Chargement…</p>
+  if (!result.meal && !result.error) return <p role="status" className="loading"><Spinner label="Chargement" /> Chargement…</p>
 
   if (result.error) {
     return (
@@ -83,7 +85,12 @@ function Meal({ id }) {
     <Link className="back-link meal-back-link" to={returnTo}>← {returnLabel}</Link>
     <article className="card meal">
       <div className="column">
-        <img className="photo" src={meal.photoUrl} alt={current.dishName} />
+        <Photo
+          key={meal.photoUrl}
+          src={meal.photoUrl}
+          alt={current.dishName}
+          busyLabel={busy && mode !== 'delete' ? "L'IA analyse votre assiette…" : null}
+        />
         <h1>{current.dishName}</h1>
         <p className="muted">{date.format(new Date(meal.eatenAt))}</p>
 
@@ -127,6 +134,7 @@ function Meal({ id }) {
             busy={busy}
             onCancel={() => open(null)}
             onSubmit={(body) => update(() => api.correct(id, body))}
+            onRecalculate={(request) => update(() => api.reanalyze(id, request))}
           />
         )}
         {mode === null && (

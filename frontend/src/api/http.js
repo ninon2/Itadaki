@@ -59,3 +59,9 @@ export const getMeal = (id) => request(`/api/meals/${id}`)
 export const deleteMeal = (id) => request(`/api/meals/${id}`, { method: 'DELETE' })
 
 export const dailyStats = (from, to) => request(`/api/stats/daily?${query({ from, to })}`)
+
+export const getGoal = () => request('/api/goal')
+
+export const setGoal = (dailyCalories) => request('/api/goal', json('PUT', { dailyCalories }))
+
+export const askCoach = (question) => request('/api/coach', json('POST', { question }))

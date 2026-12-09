@@ -126,3 +126,43 @@ export async function dailyStats(from, to) {
   }
   return days
 }
+
+// --- Objectif calorique et coach (extension v1.1) ---
+let dailyGoal = 2000
+
+export async function getGoal() {
+  await wait(200)
+  return { dailyCalories: dailyGoal }
+}
+
+export async function setGoal(dailyCalories) {
+  await wait(200)
+  if (!Number.isInteger(dailyCalories) || dailyCalories < 800 || dailyCalories > 6000) {
+    fail(400, 'dailyCalories : un entier entre 800 et 6000 est attendu')
+  }
+  dailyGoal = dailyCalories
+  return { dailyCalories }
+}
+
+export async function askCoach(question) {
+  await wait(1800)
+  const text = question.toLowerCase()
+  const today = parisDay(new Date().toISOString())
+  const weekStart = parisDay(new Date(Date.now() - 6 * 86_400_000).toISOString())
+  const [todayStats] = await dailyStats(today, today)
+  const week = await dailyStats(weekStart, today)
+  const weekTotal = week.reduce((total, day) => total + day.calories, 0)
+  const prefix = '(Réponse simulée) '
+  if (text.includes('reste')) {
+    const left = dailyGoal - todayStats.calories
+    return {
+      answer: left >= 0
+        ? `${prefix}Vous avez consommé ${todayStats.calories} kcal sur ${dailyGoal} : il vous reste ${left} kcal aujourd'hui.`
+        : `${prefix}Vous avez dépassé votre objectif de ${-left} kcal aujourd'hui.`,
+    }
+  }
+  if (text.includes('semaine')) {
+    return { answer: `${prefix}Sur 7 jours, vous avez consommé ${weekTotal} kcal, soit ${Math.round(weekTotal / 7)} kcal par jour en moyenne (objectif : ${dailyGoal}).` }
+  }
+  return { answer: `${prefix}Je m'appuie sur vos repas enregistrés : aujourd'hui ${todayStats.calories} kcal, objectif ${dailyGoal} kcal.` }
+}

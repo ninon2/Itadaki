@@ -186,3 +186,43 @@ Seule l'analyse `current` de chaque repas est comptée. Les jours sont calculés
 | 413 | photo de plus de 10 Mo |
 | 422 | l'IA estime que la photo ne montre pas de nourriture (`detail` l'explique) |
 | 502 | l'IA ne répond pas ou répond un contenu inexploitable : le front propose de réessayer |
+
+## Extension v1.1 : objectif calorique et coach nutritionnel
+
+*Proposition à valider par le back avant fusion. Mêmes conventions que ci-dessus (JSON, erreurs Problem Details).*
+
+### 9. Lire l'objectif calorique
+
+`GET /api/goal` → `200`
+
+```json
+{ "dailyCalories": 1900 }
+```
+
+`dailyCalories` vaut `null` tant que l'utilisateur n'a rien défini.
+
+### 10. Définir l'objectif calorique
+
+`PUT /api/goal`
+
+```json
+{ "dailyCalories": 1900 }
+```
+
+Entier obligatoire, de 800 à 6000. Réponse `200` : le même objet. `400` si la valeur est absente ou hors limites.
+
+### 11. Poser une question au coach
+
+`POST /api/coach`
+
+```json
+{ "question": "Combien de calories me reste-t-il aujourd'hui ?" }
+```
+
+`question` : obligatoire, 3 à 500 caractères. Réponse `200` :
+
+```json
+{ "answer": "Vous avez consommé 1146 kcal sur 1900 : il vous reste 754 kcal." }
+```
+
+L'appel est synchrone et peut durer 5 à 20 s. Il est sans mémoire : chaque question est indépendante. Côté back, l'IA s'appuie sur des outils (Spring AI `@Tool`) qui lisent les données réelles : totaux d'un jour, résumé de la semaine, objectif. Elle ne reçoit pas de photo. Erreurs : `400` (question invalide), `502` (l'IA ne répond pas).

@@ -26,6 +26,17 @@ export default function AnalysisHistory({ analyses }) {
               {index === analyses.length - 1 && ' (valeurs retenues)'}
             </span>
             {analysis.feedback && <span>« {analysis.feedback} »</span>}
+            <details>
+              <summary>Ingrédients ({analysis.ingredients.length})</summary>
+              <ul className="ingredients">
+                {analysis.ingredients.map((ingredient, i) => (
+                  <li key={i}>
+                    <span>{ingredient.name}</span>
+                    {ingredient.quantityG != null && <span>{ingredient.quantityG} g</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </li>
         ))}
       </ol>

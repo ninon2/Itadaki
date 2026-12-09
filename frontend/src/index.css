@@ -100,7 +100,6 @@ p { margin: 0; }
 
 .panel { display: flex; flex-direction: column; gap: 0.75rem; background: var(--bg); border-radius: 0.75rem; padding: 0.75rem; }
 .panel input, .panel textarea { font: inherit; min-width: 0; width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; }
-.macro-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .ingredient-row { display: grid; grid-template-columns: 1fr 6rem auto; gap: 0.5rem; }
 
 .history { list-style: none; margin: 0.5rem 0 0; padding: 0; }
@@ -180,7 +179,6 @@ p { margin: 0; }
 
 /* Petits telephones */
 @media (max-width: 24rem) {
-  .macro-inputs { grid-template-columns: 1fr; }
   .ingredient-row { grid-template-columns: 1fr 4.5rem auto; }
   .ingredient-row .button { padding: 0.5rem 0.65rem; }
 }
@@ -204,4 +202,58 @@ p { margin: 0; }
   .macro-legend-item { align-items: center; }
   .legend-dot { margin-top: 0; }
   .period-note { font-size: 0.8rem; }
+}.history details { margin-top: 0.25rem; }
+.history summary { cursor: pointer; color: var(--primary); }
+
+/* Spinner et photo en cours de chargement */
+.spinner {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  border: 0.18em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+.loading { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.photo-box { position: relative; display: grid; place-items: center; min-height: 8rem; background: var(--bg); border-radius: 0.75rem; color: var(--primary); }
+.photo-box > .spinner { position: absolute; width: 2rem; height: 2rem; }
+.photo-hidden { position: absolute; opacity: 0; pointer-events: none; }
+
+.preview-box { position: relative; width: 100%; }
+.preview-box img { display: block; }
+.busy-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  background: rgba(250, 247, 242, 0.88);
+  color: var(--primary);
+  font-weight: 600;
+}
+.busy-overlay .spinner { width: 3rem; height: 3rem; border-width: 0.3rem; }
+
+/* Coach nutritionnel */
+.coach { display: flex; flex-direction: column; gap: 1rem; max-width: 40rem; margin: 0 auto; }
+.goal-progress { display: flex; flex-direction: column; gap: 0.4rem; }
+.goal-progress progress { width: 100%; height: 1rem; accent-color: var(--primary); }
+.goal-progress progress.over { accent-color: var(--accent); }
+.goal-form, .ask-form { display: flex; align-items: flex-end; gap: 0.5rem; }
+.goal-form .field { flex: 1; }
+.ask-form input { flex: 1; font: inherit; padding: 0.6rem; border: 1px solid var(--border); border-radius: 0.5rem; min-width: 0; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.suggestions .button { font-size: 0.9rem; padding: 0.4rem 0.75rem; }
+.chat { display: flex; flex-direction: column; gap: 0.5rem; min-height: 6rem; max-height: 22rem; overflow-y: auto; }
+.bubble { max-width: 85%; padding: 0.6rem 0.8rem; border-radius: 0.9rem; }
+.bubble.user { align-self: flex-end; background: var(--primary); color: #fff; }
+.bubble.coach { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); }
+.bubble.error { align-self: flex-start; background: #fdf0e6; color: var(--accent); font-weight: 600; }
