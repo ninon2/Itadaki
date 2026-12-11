@@ -20,7 +20,6 @@ npm run dev
 ```
 
 - Swagger : http://localhost:8080/swagger-ui.html
-- Tests : `cd backend && ./mvnw test` (back), `cd frontend && npm test` (unitaires front), `cd frontend && npm run e2e` (Selenium + Chrome, en mode simulé : ni back ni clé Groq nécessaires)
 - Documentation : [contrat d'API](docs/API.md), [diagrammes UML](docs/UML.md)
 
 ## Base de données
