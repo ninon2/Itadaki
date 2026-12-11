@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor U as Utilisateur
+    participant F as Front React
+    participant C as MealController
+    participant S as MealService
+    participant A as SpringAiDishAnalyzer
+    participant G as Groq (modèle vision)
+    participant D as PostgreSQL
+    U->>F: choisit une photo
+    F->>C: POST /api/meals (multipart)
+    C->>S: analyze(photo)
+    S->>A: analyze(photo)
+    A->>A: réduit la photo si > 2,5 Mo
+    A->>G: prompt + image
+    G-->>A: JSON (plat, ingrédients, macros)
+    A->>A: contrôle de cohérence (AnalysisSanityCheck)
+    A-->>S: AiDishAnalysis
+    S->>S: calcul des calories (NutritionCalculator)
+    S->>D: enregistre Meal + Analysis
+    S-->>C: Meal
+    C-->>F: 201 Meal
+    F-->>U: résultat modifiable

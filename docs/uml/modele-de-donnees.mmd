@@ -1,0 +1,48 @@
+classDiagram
+    direction LR
+    class Meal {
+        Long id
+        String photoKey
+        String photoContentType
+        Instant eatenAt
+        Instant createdAt
+    }
+    class Analysis {
+        Long id
+        int attempt
+        AnalysisSource source
+        String feedback
+        String dishName
+        double carbsG
+        double fatG
+        double proteinG
+        int calories
+        Double confidence
+        String comment
+        Instant createdAt
+    }
+    class Ingredient {
+        String name
+        Double quantityG
+        Double carbsG
+        Double fatG
+        Double proteinG
+    }
+    class AnalysisSource {
+        <<enumeration>>
+    }
+    class UserGoal {
+        Long id
+        int dailyCalories
+    }
+    class HydrationLog {
+        LocalDate day
+        int glasses
+    }
+    class WeightEntry {
+        LocalDate day
+        double weightKg
+    }
+    Meal "1" *-- "1..*" Analysis : analyses
+    Analysis "1" *-- "0..*" Ingredient : ingredients (JSON)
+    Analysis --> AnalysisSource

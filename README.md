@@ -20,3 +20,17 @@ npm run dev
 ```
 
 - Swagger : http://localhost:8080/swagger-ui.html
+- Documentation : [contrat d'API](docs/API.md), [diagrammes UML](docs/UML.md)
+
+## Base de données
+
+Il n'y a **rien à créer à la main** : Hibernate crée les tables au démarrage du back (`spring.jpa.hibernate.ddl-auto=update`) et ne touche pas aux tables existantes. Une nouvelle table ajoutée par une mise à jour du code apparaît donc simplement au prochain `./mvnw spring-boot:run`.
+
+Tables : `meal`, `analysis`, `user_goal`, `hydration_log`, `weight_entry` (schéma dans [docs/UML.md](docs/UML.md)).
+
+Pour les consulter :
+```bash
+docker compose --env-file backend/.env -f compose.yaml exec db psql -U itadaki -d itadaki -c '\dt'
+```
+
+Pour repartir d'une base vide : `docker compose --env-file backend/.env -f compose.yaml down -v` (supprime les données), puis relancer le back.

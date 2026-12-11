@@ -1,8 +1,12 @@
 # Diagrammes UML d'Itadaki
 
-Les diagrammes sont écrits en [Mermaid](https://mermaid.js.org/) : GitHub et VS Code (extension Markdown Preview Mermaid Support) les affichent directement.
+Chaque diagramme est fourni en image (dossier [docs/uml/](uml/), PNG prêt à insérer dans un rapport) avec sa source [Mermaid](https://mermaid.js.org/) (fichiers `.mmd`), modifiable et affichée directement par GitHub.
 
 ## 1. Modèle de données (classes d'entité)
+
+![modele de donnees](uml/modele-de-donnees.png)
+
+<details><summary>Source Mermaid</summary>
 
 ```mermaid
 classDiagram
@@ -55,9 +59,15 @@ classDiagram
     Analysis --> AnalysisSource
 ```
 
+</details>
+
 `UserGoal` (objectif unique), `HydrationLog` et `WeightEntry` (une ligne par jour) sont indépendantes des repas.
 
 ## 2. Architecture du back (couches)
+
+![architecture back](uml/architecture-back.png)
+
+<details><summary>Source Mermaid</summary>
 
 ```mermaid
 classDiagram
@@ -120,9 +130,15 @@ classDiagram
     ChallengeService --> WeightService
 ```
 
+</details>
+
 Les calories et le score d'équilibre sont calculés côté serveur (`NutritionCalculator`, `MealBalance`), jamais par l'IA.
 
 ## 3. Séquence : analyse d'une photo
+
+![sequence analyse](uml/sequence-analyse.png)
+
+<details><summary>Source Mermaid</summary>
 
 ```mermaid
 sequenceDiagram
@@ -149,7 +165,13 @@ sequenceDiagram
     F-->>U: résultat modifiable
 ```
 
+</details>
+
 ## 4. Séquence : question au coach
+
+![sequence coach](uml/sequence-coach.png)
+
+<details><summary>Source Mermaid</summary>
 
 ```mermaid
 sequenceDiagram
@@ -174,7 +196,13 @@ sequenceDiagram
     F-->>U: bulle du coach
 ```
 
+</details>
+
 ## 5. Cas d'utilisation
+
+![cas utilisation](uml/cas-utilisation.png)
+
+<details><summary>Source Mermaid</summary>
 
 ```mermaid
 flowchart LR
@@ -190,3 +218,5 @@ flowchart LR
     b -. utilise .-> IA
     g -. utilise .-> IA
 ```
+
+</details>
