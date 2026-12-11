@@ -1,14 +1,22 @@
 package fr.epita.equipe.itadaki.ai;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 import com.openai.errors.OpenAIServiceException;
 
+import fr.epita.equipe.itadaki.dto.CoachTurn;
 import fr.epita.equipe.itadaki.exception.AiUnavailableException;
 import fr.epita.equipe.itadaki.service.CoachTools;
 
@@ -22,6 +30,8 @@ public class SpringAiCoachAssistant implements CoachAssistant {
 
 	private static final Logger log = LoggerFactory.getLogger(SpringAiCoachAssistant.class);
 
+	private static final int MAX_ANSWER_TOKENS = 400;
+
 	private final ChatClient chatClient;
 	private final CoachTools tools;
 	private final Resource systemPrompt;
@@ -34,11 +44,14 @@ public class SpringAiCoachAssistant implements CoachAssistant {
 	}
 
 	@Override
-	public String answer(String question) {
+	public String answer(String question, List<CoachTurn> history) {
 		long start = System.currentTimeMillis();
 		try {
 			String answer = chatClient.prompt()
-				.system(system -> system.text(systemPrompt).param("today", tools.today().toString()))
+				.system(system -> system.text(systemPrompt).param("today", tools.today().toString()).param("context", tools.contextSummary()))
+				// Reponses courtes (60 mots) : on limite la sortie, Groq plafonne les jetons de sortie par minute
+				.options(OpenAiChatOptions.builder().maxCompletionTokens(MAX_ANSWER_TOKENS))
+				.messages(toMessages(history))
 				.user(question)
 				.call()
 				.content();
@@ -63,6 +76,15 @@ public class SpringAiCoachAssistant implements CoachAssistant {
 			}
 			throw new AiUnavailableException("Le coach n'a pas pu répondre, réessayez dans un instant.", e);
 		}
+	}
+
+	private static List<Message> toMessages(List<CoachTurn> history) {
+		List<Message> messages = new ArrayList<>();
+		for (CoachTurn turn : history) {
+			messages.add("assistant".equals(turn.role()) ? new AssistantMessage(turn.content())
+					: new UserMessage(turn.content()));
+		}
+		return messages;
 	}
 
 	private static Integer providerStatus(Throwable e) {

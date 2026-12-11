@@ -20,6 +20,7 @@ import org.springframework.test.context.TestPropertySource;
 import com.sun.net.httpserver.HttpServer;
 
 import fr.epita.equipe.itadaki.PostgresTestConfiguration;
+import fr.epita.equipe.itadaki.dto.CoachTurn;
 import fr.epita.equipe.itadaki.service.GoalService;
 
 /**
@@ -88,12 +89,17 @@ class CoachToolCallingTest {
 		goals.setDailyCalories(1900);
 		REQUESTS.clear();
 
-		String answer = assistant.answer("Quel est mon objectif ?");
+		String answer = assistant.answer("Quel est mon objectif ?", List.of(new CoachTurn("user", "Bonjour"), new CoachTurn("assistant", "Bonjour, je suis votre coach.")));
 
 		assertThat(answer).isEqualTo("Votre objectif est de 1900 kcal par jour.");
 		assertThat(REQUESTS).hasSize(2);
 		// 1er appel : les trois outils sont proposes au modele, avec la date du jour dans la consigne
-		assertThat(REQUESTS.get(0)).contains("getDailyTotals", "getWeekSummary", "getDailyGoal", "Nous sommes le 20");
+		assertThat(REQUESTS.get(0)).contains("getDailyTotals", "getWeekSummary", "getDailyGoal", "getMealsOfDay",
+				"getMacroBreakdown", "getHighestAndLowestDays", "setDailyGoal", "Nous sommes le 20");
+		// les donnees reelles (objectif lu en base) sont injectees dans la consigne
+		assertThat(REQUESTS.get(0)).contains("Objectif quotidien : 1900 kcal");
+		// l'historique de la conversation est transmis au modele avant la nouvelle question
+		assertThat(REQUESTS.get(0)).contains("Bonjour, je suis votre coach.");
 		// 2e appel : le resultat reel de l'outil (lu en base) est renvoye au modele
 		assertThat(REQUESTS.get(1)).contains("\"role\":\"tool\"").contains("1900");
 	}

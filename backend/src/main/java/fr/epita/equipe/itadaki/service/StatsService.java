@@ -2,6 +2,7 @@ package fr.epita.equipe.itadaki.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,6 +43,22 @@ public class StatsService {
 				NutritionCalculator.round1(t.carbs), NutritionCalculator.round1(t.fat),
 				NutritionCalculator.round1(t.protein))));
 		return result;
+	}
+
+	/** Repas d'un jour (analyse courante), du plus ancien au plus récent. */
+	@Transactional(readOnly = true)
+	public List<MealSummaryView> mealsOfDay(LocalDate day) {
+		return meals(day, day);
+	}
+
+	/** Repas d'un intervalle de jours (analyse courante), du plus ancien au plus récent. */
+	@Transactional(readOnly = true)
+	public List<MealSummaryView> meals(LocalDate from, LocalDate to) {
+		DateRange range = DateRange.limited(from, to, MAX_DAYS);
+		return repository.findCurrentBetween(range.start(), range.end())
+			.stream()
+			.sorted(Comparator.comparing(MealSummaryView::eatenAt).thenComparing(MealSummaryView::id))
+			.toList();
 	}
 
 	private static final class Totals {

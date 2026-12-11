@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/index.js'
 import GoalProgress from '../components/GoalProgress.jsx'
+import CoachMessage from '../components/CoachMessage.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { todayInParis } from '../lib/dates.js'
 
@@ -8,7 +9,20 @@ const SUGGESTIONS = [
   "Combien de calories me reste-t-il aujourd'hui ?",
   'Fais le bilan de ma semaine.',
   'Puis-je manger une pizza ce soir ?',
+  "Qu'ai-je mangé hier ?",
+  'Ma répartition de macros cette semaine ?',
+  'Où en suis-je de mes défis et de mon hydratation ?',
 ]
+
+const HISTORY_LIMIT = 10 // le back accepte 10 messages au plus
+
+/** Derniers echanges au format attendu par le back (les erreurs ne sont pas envoyees). */
+function toHistory(messages) {
+  return messages
+    .filter((m) => m.role === 'user' || m.role === 'coach')
+    .slice(-HISTORY_LIMIT)
+    .map((m) => ({ role: m.role === 'coach' ? 'assistant' : 'user', content: m.text.slice(0, 1000) }))
+}
 
 export default function CoachPage() {
   const [data, setData] = useState({ status: 'loading' }) // { status, goal, consumed, error }
@@ -60,11 +74,12 @@ export default function CoachPage() {
   async function ask(text) {
     const clean = text.trim()
     if (clean.length < 3 || asking) return
+    const history = toHistory(messages)
     setMessages((list) => [...list, { role: 'user', text: clean }])
     setQuestion('')
     setAsking(true)
     try {
-      const { answer } = await api.askCoach(clean)
+      const { answer } = await api.askCoach(clean, history)
       setMessages((list) => [...list, { role: 'coach', text: answer }])
     } catch (e) {
       setMessages((list) => [...list, { role: 'error', text: e.message }])
@@ -124,11 +139,18 @@ export default function CoachPage() {
         <div className="chat" aria-live="polite">
           {messages.length === 0 && <p className="muted">Le coach répond à partir de vos repas enregistrés et de votre objectif.</p>}
           {messages.map((message, index) => (
-            <p key={index} className={`bubble ${message.role}`}>{message.text}</p>
+            message.role === 'coach'
+              ? <CoachMessage key={index} text={message.text} />
+              : <p key={index} className={`bubble ${message.role}`}>{message.text}</p>
           ))}
           {asking && <p className="bubble coach loading"><Spinner label="Le coach réfléchit" /> Le coach réfléchit…</p>}
           <div ref={end} />
         </div>
+        {messages.length > 0 && !asking && (
+          <button type="button" className="link-button" onClick={() => setMessages([])}>
+            Nouvelle conversation
+          </button>
+        )}
 
         <form
           className="ask-form"
