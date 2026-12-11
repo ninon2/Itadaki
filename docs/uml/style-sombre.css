@@ -1,0 +1,7 @@
+.node rect, .node path, g.classGroup rect { fill:#3c3f41 !important; stroke:#6b6e70 !important; stroke-width:1.2px !important; filter:none !important; }
+.classTitle, .label-container, .divider { stroke:#6b6e70 !important; }
+.node .label text, .nodeLabel, .label foreignObject span, .classTitle, .classLabel .label { fill:#d0d0d0 !important; color:#d0d0d0 !important; }
+.node .label .nodeLabel.annotation, .annotation-group text { fill:#9aa7b0 !important; color:#9aa7b0 !important; }
+.relation, .flowchart-link { stroke:#a9b7c6 !important; }
+.edgeLabel, .edgeLabel rect, .labelBkg { background-color:#2b2d30 !important; fill:#2b2d30 !important; color:#bbbbbb !important; }
+.marker, marker path { fill:#a9b7c6 !important; stroke:#a9b7c6 !important; }

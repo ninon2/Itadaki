@@ -2,6 +2,12 @@
 
 Chaque diagramme est fourni en image (dossier [docs/uml/](uml/), PNG prêt à insérer dans un rapport) avec sa source [Mermaid](https://mermaid.js.org/) (fichiers `.mmd`), modifiable et affichée directement par GitHub.
 
+## 0. Diagramme de classes du back (généré depuis le code)
+
+![diagramme de classes du back](uml/diagramme-classes-back.png)
+
+Toutes les classes du back, rangées par package (controller, service, repository, entity, ai, mapper, storage), avec les héritages et les dépendances entre couches. Les DTO (21 records), les exceptions, la configuration et la classe de démarrage sont masqués pour rester lisible. Le diagramme est généré automatiquement depuis les sources, il ne peut donc pas être en retard sur le code : `python3 scripts/gen_uml.py core docs/uml/diagramme-classes-back.mmd`, puis rendu avec mermaid-cli (voir l'en-tête du script).
+
 ## 1. Modèle de données (classes d'entité)
 
 ![modele de donnees](uml/modele-de-donnees.png)
@@ -220,3 +226,29 @@ flowchart LR
 ```
 
 </details>
+
+## 6. Diagrammes de classes détaillés (attributs et relations)
+
+Équivalent d'un export de diagramme IntelliJ : chaque classe montre ses attributs, et les flèches indiquent les associations (nom du champ, multiplicité) et les implémentations d'interfaces. Les 73 classes du back sont réparties en trois schémas lisibles. Ils sont générés depuis les sources Java par `scripts/gen_uml_detaille.py`, donc à jour avec le code.
+
+### 6.1 Repas, analyse IA et stockage
+
+![classes repas](uml/classes-detail-repas.png)
+
+### 6.2 Objectif, statistiques, hydratation, poids et défis
+
+![classes bien-être](uml/classes-detail-bienetre.png)
+
+### 6.3 Coach
+
+![classes coach](uml/classes-detail-coach.png)
+
+Régénérer : `python3 scripts/gen_uml_detaille.py repas docs/uml/classes-detail-repas.mmd` (idem avec `bienetre` et `coach`), puis `npx @mermaid-js/mermaid-cli -i <fichier>.mmd -o <fichier>.png -c docs/uml/style-sombre.json -C docs/uml/style-sombre.css -s 3 -b "#2b2d30"`.
+
+### 6.4 Versions simplifiées (utilisées dans la présentation)
+
+Les mêmes idées avec moins de classes et un fond blanc, pour rester lisibles sur une diapositive.
+
+![couches du back](uml/couches-lisible.png)
+
+![domaine repas](uml/domaine-repas-lisible.png)

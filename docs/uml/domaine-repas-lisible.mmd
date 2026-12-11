@@ -1,0 +1,44 @@
+classDiagram
+    direction LR
+    class MealService
+    class MealRepository {
+        <<interface>>
+    }
+    class PhotoStorage {
+        <<interface>>
+    }
+    class DishAnalyzer {
+        <<interface>>
+    }
+    class Meal {
+        Long id
+        Instant eatenAt
+        String photoKey
+    }
+    class Analysis {
+        int attempt
+        AnalysisSource source
+        String dishName
+        double carbsG
+        double fatG
+        double proteinG
+        int calories
+        Double confidence
+    }
+    class Ingredient {
+        String name
+        Double quantityG
+    }
+    class AnalysisSource {
+        <<enumeration>>
+        AI
+        AI_WITH_FEEDBACK
+        USER
+    }
+    MealService --> MealRepository
+    MealService --> PhotoStorage
+    MealService --> DishAnalyzer
+    MealRepository ..> Meal : gère
+    Meal "1" *-- "1..*" Analysis : analyses
+    Analysis "1" *-- "*" Ingredient : ingredients
+    Analysis --> AnalysisSource : source

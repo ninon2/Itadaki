@@ -1,0 +1,128 @@
+classDiagram
+    direction TB
+    class ChallengeController {
+        ChallengeService service
+    }
+    class ChallengeResponse {
+        <<record>>
+        String id
+        String title
+        String description
+        int current
+        int target
+        boolean completed
+    }
+    class ChallengeService {
+        StatsService stats
+        GoalService goals
+        HydrationService hydration
+        WeightService weights
+    }
+    class DailyStatsResponse {
+        <<record>>
+        LocalDate date
+        int mealCount
+        int calories
+        double carbsG
+        double fatG
+        double proteinG
+    }
+    class GoalController {
+        GoalService goalService
+    }
+    class GoalRequest {
+        <<record>>
+        Integer dailyCalories
+    }
+    class GoalResponse {
+        <<record>>
+        Integer dailyCalories
+    }
+    class GoalService {
+        UserGoalRepository repository
+    }
+    class HydrationController {
+        HydrationService service
+    }
+    class HydrationLog {
+        LocalDate day
+        int glasses
+    }
+    class HydrationRepository {
+        <<interface>>
+    }
+    class HydrationRequest {
+        <<record>>
+        LocalDate date
+        Integer glasses
+    }
+    class HydrationResponse {
+        <<record>>
+        LocalDate date
+        int glasses
+        int goalGlasses
+    }
+    class HydrationService {
+        int GOAL_GLASSES
+        HydrationRepository repository
+    }
+    class StatsController {
+        StatsService statsService
+    }
+    class StatsService {
+        MealRepository repository
+    }
+    class UserGoal {
+        long SINGLETON_ID
+        Long id
+        int dailyCalories
+    }
+    class UserGoalRepository {
+        <<interface>>
+    }
+    class WeeklyChallengesResponse {
+        <<record>>
+        LocalDate weekStart
+        LocalDate weekEnd
+        List~ChallengeResponse~ challenges
+    }
+    class WeightController {
+        int DEFAULT_DAYS
+        WeightService service
+    }
+    class WeightEntry {
+        LocalDate day
+        double weightKg
+    }
+    class WeightEntryResponse {
+        <<record>>
+        LocalDate date
+        double weightKg
+    }
+    class WeightRepository {
+        <<interface>>
+    }
+    class WeightRequest {
+        <<record>>
+        LocalDate date
+        Double weightKg
+    }
+    class WeightService {
+        WeightRepository repository
+    }
+    HydrationRepository --|> HydrationLog
+    UserGoalRepository --|> UserGoal
+    WeightRepository --|> WeightEntry
+    ChallengeController --> ChallengeService : service
+    ChallengeService --> StatsService : stats
+    ChallengeService --> GoalService : goals
+    ChallengeService --> HydrationService : hydration
+    ChallengeService --> WeightService : weights
+    GoalController --> GoalService : goalService
+    GoalService --> UserGoalRepository : repository
+    HydrationController --> HydrationService : service
+    HydrationService --> HydrationRepository : repository
+    StatsController --> StatsService : statsService
+    WeeklyChallengesResponse "1" --> "*" ChallengeResponse : challenges
+    WeightController --> WeightService : service
+    WeightService --> WeightRepository : repository
