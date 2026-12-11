@@ -64,4 +64,17 @@ export const getGoal = () => request('/api/goal')
 
 export const setGoal = (dailyCalories) => request('/api/goal', json('PUT', { dailyCalories }))
 
-export const askCoach = (question) => request('/api/coach', json('POST', { question }))
+export const askCoach = (question, history = []) => request('/api/coach', json('POST', { question, history }))
+
+// --- Bien-etre : hydratation, poids, defis (extension v1.2) ---
+export const getHydration = (date) => request(`/api/hydration?${query({ date })}`)
+
+export const setHydration = (glasses, date) => request('/api/hydration', json('PUT', { date, glasses }))
+
+export const listWeight = ({ from, to } = {}) => request(`/api/weight?${query({ from, to })}`)
+
+export const setWeight = (weightKg, date) => request('/api/weight', json('PUT', { date, weightKg }))
+
+export const deleteWeight = (date) => request(`/api/weight/${date}`, { method: 'DELETE' })
+
+export const getChallenges = () => request('/api/challenges')

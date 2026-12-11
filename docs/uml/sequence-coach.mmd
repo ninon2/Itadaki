@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor U as Utilisateur
+    participant F as Front React
+    participant C as CoachController
+    participant A as SpringAiCoachAssistant
+    participant T as CoachTools
+    participant G as Groq
+    U->>F: pose une question
+    F->>C: POST /api/coach (question + historique)
+    C->>A: answer(question, history)
+    A->>T: contextSummary() : repas, objectif, eau, poids, défis
+    A->>G: prompt système + données + question
+    opt le modèle a besoin d'un détail
+        G->>T: appel d'un tool (ex. getWeekSummary)
+        T-->>G: données réelles
+    end
+    G-->>A: réponse
+    A-->>C: texte
+    C-->>F: 200 { answer }
+    F-->>U: bulle du coach

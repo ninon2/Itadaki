@@ -1,0 +1,55 @@
+classDiagram
+    direction TB
+    class ChallengeService {
+    }
+    class CoachAssistant {
+        <<interface>>
+    }
+    class CoachController {
+        CoachAssistant assistant
+    }
+    class CoachRequest {
+        <<record>>
+        String question
+        List~ CoachTurn~ history
+    }
+    class CoachResponse {
+        <<record>>
+        String answer
+    }
+    class CoachTools {
+        DateTimeFormatter TIME
+        StatsService stats
+        GoalService goals
+        HydrationService hydration
+        WeightService weights
+        ChallengeService challenges
+    }
+    class CoachTurn {
+        <<record>>
+        String role
+        String content
+    }
+    class GoalService {
+    }
+    class HydrationService {
+    }
+    class SpringAiCoachAssistant {
+        int MAX_ANSWER_TOKENS
+        ChatClient chatClient
+        CoachTools tools
+        Resource systemPrompt
+    }
+    class StatsService {
+    }
+    class WeightService {
+    }
+    SpringAiCoachAssistant ..|> CoachAssistant
+    CoachController --> CoachAssistant : assistant
+    CoachRequest "1" --> "*" CoachTurn : history
+    CoachTools --> StatsService : stats
+    CoachTools --> GoalService : goals
+    CoachTools --> HydrationService : hydration
+    CoachTools --> WeightService : weights
+    CoachTools --> ChallengeService : challenges
+    SpringAiCoachAssistant --> CoachTools : tools

@@ -216,13 +216,71 @@ Entier obligatoire, de 800 à 6000. Réponse `200` : le même objet. `400` si la
 `POST /api/coach`
 
 ```json
-{ "question": "Combien de calories me reste-t-il aujourd'hui ?" }
+{
+  "question": "Et hier ?",
+  "history": [
+    { "role": "user", "content": "Combien de calories me reste-t-il aujourd'hui ?" },
+    { "role": "assistant", "content": "Il vous reste 754 kcal." }
+  ]
+}
 ```
 
-`question` : obligatoire, 3 à 500 caractères. Réponse `200` :
+`question` : obligatoire, 3 à 500 caractères. `history` : facultatif, 10 messages au plus (`role` vaut `user` ou `assistant`, `content` 1 à 1000 caractères), du plus ancien au plus récent. Réponse `200` :
 
 ```json
 { "answer": "Vous avez consommé 1146 kcal sur 1900 : il vous reste 754 kcal." }
 ```
 
-L'appel est synchrone et peut durer 5 à 20 s. Il est sans mémoire : chaque question est indépendante. Côté back, l'IA s'appuie sur des outils (Spring AI `@Tool`) qui lisent les données réelles : totaux d'un jour, résumé de la semaine, objectif. Elle ne reçoit pas de photo. Erreurs : `400` (question invalide), `502` (l'IA ne répond pas).
+L'appel est synchrone et peut durer 5 à 20 s. Le back ne stocke aucune conversation : c'est le front qui renvoie les derniers échanges dans `history`. Côté back, l'IA s'appuie sur des outils (Spring AI `@Tool`) qui lisent les données réelles : `getDailyTotals`, `getMealsOfDay`, `getWeekSummary`, `getMacroBreakdown`, `getHighestAndLowestDays`, `getDailyGoal`, et `setDailyGoal` (modifie l'objectif, uniquement sur demande explicite). Elle ne reçoit pas de photo. Erreurs : `400` (question invalide), `502` (l'IA ne répond pas).
+
+## Extension v1.2 : bien-être (hydratation, poids, défis, équilibre du repas)
+
+### Score d'équilibre dans `Analysis`
+
+Chaque `Analysis` contient deux champs supplémentaires, calculés par le back à partir des macros :
+
+- `balanceScore` : entier de 0 à 10 ;
+- `balanceLabel` : `Très équilibré` (≥ 8), `Plutôt équilibré` (≥ 6), `À rééquilibrer` (≥ 4), `Déséquilibré`, ou `Pas de données` si le repas n'a aucune énergie.
+
+Formule : part d'énergie de chaque macro (glucides et protéines 4 kcal/g, lipides 9 kcal/g). Plages de référence : glucides 40–60 %, lipides 20–35 %, protéines 15–35 %. `score = max(0, round(10 − 0,25 × somme des points de % hors plage))`.
+
+### 12. Hydratation
+
+`GET /api/hydration?date=2026-12-11` (date optionnelle, aujourd'hui par défaut) et `PUT /api/hydration`.
+
+```json
+// PUT /api/hydration
+{ "date": "2026-12-11", "glasses": 5 }
+// 200
+{ "date": "2026-12-11", "glasses": 5, "goalGlasses": 8 }
+```
+
+`glasses` : entier de 0 à 30. Une date future est refusée (400).
+
+### 13. Poids
+
+- `GET /api/weight?from=…&to=…` : pesées triées par date (90 derniers jours par défaut) ;
+- `PUT /api/weight` avec `{ "date": "2026-12-11", "weightKg": 68.6 }` (`date` optionnelle ; `weightKg` entre 20 et 400, arrondi à 0,1) ; une date future est refusée ;
+- `DELETE /api/weight/{date}` : 204.
+
+Réponse d'une pesée : `{ "date": "2026-12-11", "weightKg": 68.6 }`.
+
+### 14. Défis de la semaine
+
+`GET /api/challenges` : semaine en cours (du lundi au dimanche, heure de Paris).
+
+```json
+{
+  "weekStart": "2026-12-07",
+  "weekEnd": "2026-12-13",
+  "challenges": [
+    { "id": "logging", "title": "Régularité", "description": "Enregistrer vos repas 5 jours cette semaine", "current": 3, "target": 5, "completed": false }
+  ]
+}
+```
+
+Identifiants : `logging` (5 jours avec repas), `goal` (rester sous l'objectif 4 jours, inactif sans objectif), `water` (8 verres pendant 5 jours), `balance` (5 repas avec un score ≥ 7), `weight` (2 pesées). `current` est plafonné à `target`.
+
+### Coach
+
+Le coach connaît désormais l'hydratation du jour, l'évolution du poids et les défis (10 outils au total).

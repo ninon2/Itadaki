@@ -1,0 +1,194 @@
+classDiagram
+    direction TB
+    class AiDishAnalysis {
+        <<record>>
+        boolean food
+        String dishName
+        List~AiIngredient~ ingredients
+        double confidence
+        String comment
+    }
+    class AiIngredient {
+        <<record>>
+        String name
+        double quantityG
+        double carbsG
+        double fatG
+        double proteinG
+    }
+    class Analysis {
+        Long id
+        Meal meal
+        int attempt
+        AnalysisSource source
+        String feedback
+        String dishName
+        List~Ingredient~ ingredients
+        double carbsG
+        double fatG
+        double proteinG
+        int calories
+        Double confidence
+        String comment
+        Instant createdAt
+    }
+    class AnalysisResponse {
+        <<record>>
+        Long id
+        int attempt
+        AnalysisSource source
+        String feedback
+        String dishName
+        List~IngredientResponse~ ingredients
+        double carbsG
+        double fatG
+        double proteinG
+        int calories
+        Double confidence
+        String comment
+        Instant createdAt
+        int balanceScore
+        String balanceLabel
+    }
+    class AnalysisSource {
+        <<enumeration>>
+        AI
+        AI_WITH_FEEDBACK
+        USER
+    }
+    class CorrectionRequest {
+        <<record>>
+        String dishName
+        List~IngredientRequest~ ingredients
+        Double carbsG
+        Double fatG
+        Double proteinG
+    }
+    class DishAnalyzer {
+        <<interface>>
+    }
+    class DishPhoto {
+        <<record>>
+        byteArray bytes
+        String contentType
+    }
+    class FileSystemPhotoStorage {
+        Path root
+    }
+    class Ingredient {
+        String name
+        Double quantityG
+        Double carbsG
+        Double fatG
+        Double proteinG
+    }
+    class IngredientRequest {
+        <<record>>
+        String name
+        Double quantityG
+    }
+    class IngredientResponse {
+        <<record>>
+        String name
+        Double quantityG
+    }
+    class Meal {
+        Long id
+        String photoKey
+        String photoContentType
+        Instant eatenAt
+        Instant createdAt
+        List~Analysis~ analyses
+    }
+    class MealBalance {
+        double PENALTY_PER_POINT
+    }
+    class MealController {
+        MealService mealService
+    }
+    class MealMapper {
+    }
+    class MealRepository {
+        <<interface>>
+    }
+    class MealResponse {
+        <<record>>
+        Long id
+        String photoUrl
+        Instant eatenAt
+        Instant createdAt
+        AnalysisResponse current
+        List~AnalysisResponse~ analyses
+    }
+    class MealService {
+        MealRepository repository
+        DishAnalyzer analyzer
+        PhotoStorage storage
+        MealMapper mapper
+        TransactionTemplate tx
+    }
+    class MealSummaryResponse {
+        <<record>>
+        Long id
+        String photoUrl
+        Instant eatenAt
+        String dishName
+        int calories
+        double carbsG
+        double fatG
+        double proteinG
+        int attempts
+    }
+    class MealSummaryView {
+        <<record>>
+        Long id
+        Instant eatenAt
+        String dishName
+        int calories
+        double carbsG
+        double fatG
+        double proteinG
+        int attempts
+    }
+    class NutritionCalculator {
+        int KCAL_PER_G_CARBS
+        int KCAL_PER_G_PROTEIN
+        int KCAL_PER_G_FAT
+    }
+    class NutritionTotals {
+        <<record>>
+        double carbsG
+        double fatG
+        double proteinG
+        int calories
+    }
+    class PhotoStorage {
+        <<interface>>
+    }
+    class ReanalyzeRequest {
+        <<record>>
+        String feedback
+    }
+    class SpringAiDishAnalyzer {
+        int MAX_ATTEMPTS
+        ChatClient chatClient
+        Resource analyzePrompt
+        Resource reanalyzePrompt
+    }
+    FileSystemPhotoStorage ..|> PhotoStorage
+    MealRepository --|> Meal
+    SpringAiDishAnalyzer ..|> DishAnalyzer
+    AiDishAnalysis "1" --> "*" AiIngredient : ingredients
+    Analysis --> Meal : meal
+    Analysis --> AnalysisSource : source
+    Analysis "1" --> "*" Ingredient : ingredients
+    AnalysisResponse --> AnalysisSource : source
+    AnalysisResponse "1" --> "*" IngredientResponse : ingredients
+    CorrectionRequest "1" --> "*" IngredientRequest : ingredients
+    Meal "1" --> "*" Analysis : analyses
+    MealController --> MealService : mealService
+    MealResponse --> AnalysisResponse : current
+    MealService --> MealRepository : repository
+    MealService --> DishAnalyzer : analyzer
+    MealService --> PhotoStorage : storage
+    MealService --> MealMapper : mapper

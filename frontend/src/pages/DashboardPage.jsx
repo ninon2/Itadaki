@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/index.js'
 import { dateDaysAgo, formatParisDay, todayInParis } from '../lib/dates.js'
-import { chartPoints, macroTotals } from '../lib/stats.js'
+import { chartPoints, goalLineY, macroTotals } from '../lib/stats.js'
 
 const kcal = new Intl.NumberFormat('fr-FR')
 const macros = [
@@ -11,8 +11,9 @@ const macros = [
   { key: 'proteinG', label: 'Protéines', color: 'var(--protein)' },
 ]
 
-function CaloriesChart({ days }) {
-  const points = chartPoints(days)
+function CaloriesChart({ days, goal }) {
+  const points = chartPoints(days, 720, 220, 28, goal || 0)
+  const goalY = goal ? goalLineY(days, goal) : null
   const line = points.map((point) => `${point.x},${point.y}`).join(' ')
   return (
     <div className="chart-wrap">
@@ -23,6 +24,12 @@ function CaloriesChart({ days }) {
           const y = 28 + lineIndex * (164 / 3)
           return <line key={lineIndex} x1="28" x2="692" y1={y} y2={y} className="chart-grid" />
         })}
+        {goalY !== null && (
+          <g>
+            <line x1="28" x2="692" y1={goalY} y2={goalY} className="chart-goal" />
+            <text x="692" y={goalY - 6} textAnchor="end" className="chart-goal-label">{`Objectif ${kcal.format(goal)} kcal`}</text>
+          </g>
+        )}
         {points.length > 1 && <polyline points={line} className="chart-line" />}
         {points.map((point) => <g key={point.date}><circle cx={point.x} cy={point.y} r="5" className="chart-dot"><title>{`${formatParisDay(point.date)} : ${point.calories} kcal`}</title></circle></g>)}
       </svg>
@@ -36,6 +43,7 @@ function CaloriesChart({ days }) {
 export default function DashboardPage() {
   const [period, setPeriod] = useState(7)
   const [days, setDays] = useState([])
+  const [goal, setGoal] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
@@ -51,6 +59,13 @@ export default function DashboardPage() {
     }).finally(() => active && setLoading(false))
     return () => { active = false }
   }, [from, today, retry])
+
+  // L'objectif est facultatif : s'il ne charge pas, le graphique s'affiche sans ligne d'objectif.
+  useEffect(() => {
+    let active = true
+    api.getGoal().then((value) => { if (active) setGoal(value.dailyCalories) }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   const totals = useMemo(() => macroTotals(days), [days])
   const macroSum = totals.carbsG + totals.fatG + totals.proteinG
@@ -87,7 +102,7 @@ export default function DashboardPage() {
       {!loading && !error && hasMeals && <>
         <div className="stat-highlight card"><span className="stat-icon" aria-hidden="true">↗</span><div><p className="muted">Moyenne quotidienne</p><p className="average-value">{kcal.format(average)} <small>kcal / jour</small></p></div><span className="period-note">sur {period} jours</span></div>
 
-        <section className="card data-card"><div className="section-title"><div><p className="eyebrow">Énergie</p><h2>Calories par jour</h2></div><span className="chart-unit">kcal</span></div><CaloriesChart days={days} /></section>
+        <section className="card data-card"><div className="section-title"><div><p className="eyebrow">Énergie</p><h2>Calories par jour</h2></div><span className="chart-unit">kcal</span></div><CaloriesChart days={days} goal={goal} /></section>
 
         <section className="card data-card"><div className="section-title"><div><p className="eyebrow">Sur la période</p><h2>Répartition des macros</h2></div></div>
           <div className="macro-stack" role="img" aria-label={macros.map((macro) => `${macro.label} ${Math.round(macroSum ? totals[macro.key] / macroSum * 100 : 0)} %`).join(', ')}>

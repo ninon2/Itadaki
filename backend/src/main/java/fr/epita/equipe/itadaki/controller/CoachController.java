@@ -1,5 +1,7 @@
 package fr.epita.equipe.itadaki.controller;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,11 +28,12 @@ public class CoachController {
 
 	@PostMapping
 	@Operation(summary = "Poser une question au coach",
-			description = "Synchrone, 5 à 20 s. Sans mémoire : chaque question est indépendante. L'IA appelle des outils "
-					+ "(totaux d'un jour, résumé de la semaine, objectif) pour ne pas inventer de chiffres.")
+			description = "Synchrone, 5 à 20 s. Le back ne stocke aucune conversation : le front renvoie les derniers échanges "
+					+ "dans « history ». L'IA appelle des outils (totaux, repas d'un jour, macros, objectif) pour ne pas inventer de chiffres.")
 	@ApiResponse(responseCode = "400", description = "Question absente ou hors de 3 à 500 caractères")
 	@ApiResponse(responseCode = "502", description = "L'IA ne répond pas")
 	public CoachResponse ask(@Valid @RequestBody CoachRequest request) {
-		return new CoachResponse(assistant.answer(request.question().strip()));
+		return new CoachResponse(assistant.answer(request.question().strip(),
+				request.history() == null ? List.of() : request.history()));
 	}
 }

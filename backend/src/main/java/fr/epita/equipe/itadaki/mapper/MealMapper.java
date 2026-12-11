@@ -9,6 +9,7 @@ import fr.epita.equipe.itadaki.dto.IngredientResponse;
 import fr.epita.equipe.itadaki.dto.MealResponse;
 import fr.epita.equipe.itadaki.dto.MealSummaryResponse;
 import fr.epita.equipe.itadaki.repository.MealSummaryView;
+import fr.epita.equipe.itadaki.service.MealBalance;
 import fr.epita.equipe.itadaki.entity.Analysis;
 import fr.epita.equipe.itadaki.entity.Meal;
 
@@ -27,9 +28,10 @@ public class MealMapper {
 			.stream()
 			.map(i -> new IngredientResponse(i.getName(), i.getQuantityG()))
 			.toList();
+		MealBalance.Balance balance = MealBalance.of(a.getCarbsG(), a.getFatG(), a.getProteinG());
 		return new AnalysisResponse(a.getId(), a.getAttempt(), a.getSource(), a.getFeedback(), a.getDishName(),
 				ingredients, a.getCarbsG(), a.getFatG(), a.getProteinG(), a.getCalories(), a.getConfidence(),
-				a.getComment(), a.getCreatedAt());
+				a.getComment(), a.getCreatedAt(), balance.score(), balance.label());
 	}
 
 	public MealSummaryResponse toSummary(MealSummaryView view) {

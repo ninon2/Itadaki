@@ -1,3 +1,5 @@
+import { mealBalance } from '../lib/balance.js'
+
 // Memes fonctions et memes formes de donnees que http.js, en memoire.
 // Pour simuler une erreur : un nom de fichier contenant "413", "422" ou "502".
 
@@ -15,6 +17,7 @@ const meals = []
 
 function analysis(attempt, source, values, feedback = null) {
   const { carbsG, fatG, proteinG } = values
+  const balance = mealBalance(carbsG, fatG, proteinG)
   return {
     id: nextAnalysisId++,
     attempt,
@@ -25,6 +28,8 @@ function analysis(attempt, source, values, feedback = null) {
     createdAt: new Date().toISOString(),
     ...values,
     calories: Math.round(4 * carbsG + 4 * proteinG + 9 * fatG),
+    balanceScore: balance.score,
+    balanceLabel: balance.label,
   }
 }
 
@@ -144,7 +149,8 @@ export async function setGoal(dailyCalories) {
   return { dailyCalories }
 }
 
-export async function askCoach(question) {
+export async function askCoach(question, history = []) {
+  void history // le mock ne tient pas compte du contexte
   await wait(1800)
   const text = question.toLowerCase()
   const today = parisDay(new Date().toISOString())
@@ -152,17 +158,90 @@ export async function askCoach(question) {
   const [todayStats] = await dailyStats(today, today)
   const week = await dailyStats(weekStart, today)
   const weekTotal = week.reduce((total, day) => total + day.calories, 0)
-  const prefix = '(Réponse simulée) '
+  const prefix = '(Réponse simulée)\n'
   if (text.includes('reste')) {
     const left = dailyGoal - todayStats.calories
     return {
       answer: left >= 0
-        ? `${prefix}Vous avez consommé ${todayStats.calories} kcal sur ${dailyGoal} : il vous reste ${left} kcal aujourd'hui.`
-        : `${prefix}Vous avez dépassé votre objectif de ${-left} kcal aujourd'hui.`,
+        ? `${prefix}Il te reste **${left} kcal** aujourd'hui 💪\n- Consommé : ${todayStats.calories} kcal\n- Objectif : ${dailyGoal} kcal\nConseil : garde une collation légère pour ce soir.`
+        : `${prefix}Tu as dépassé ton objectif de **${-left} kcal** aujourd'hui.\n- Consommé : ${todayStats.calories} kcal\n- Objectif : ${dailyGoal} kcal\nConseil : un repas léger demain rééquilibrera la semaine.`,
     }
   }
   if (text.includes('semaine')) {
-    return { answer: `${prefix}Sur 7 jours, vous avez consommé ${weekTotal} kcal, soit ${Math.round(weekTotal / 7)} kcal par jour en moyenne (objectif : ${dailyGoal}).` }
+    const withMeals = week.filter((day) => day.mealCount > 0).length || 1
+    return { answer: `${prefix}Cette semaine : **${weekTotal} kcal** au total 📊\n- Moyenne : ${Math.round(weekTotal / withMeals)} kcal par jour avec repas\n- Objectif : ${dailyGoal} kcal par jour\nConseil : continue d'enregistrer chaque repas.` }
   }
-  return { answer: `${prefix}Je m'appuie sur vos repas enregistrés : aujourd'hui ${todayStats.calories} kcal, objectif ${dailyGoal} kcal.` }
+  return { answer: `${prefix}Aujourd'hui : **${todayStats.calories} kcal** sur ${dailyGoal}.\n- Je m'appuie sur tes repas enregistrés\nConseil : demande-moi le bilan de ta semaine !` }
+}
+
+// --- Bien-etre : hydratation, poids, defis (extension v1.2) ---
+const GOAL_GLASSES = 8
+const water = new Map([[parisDay(new Date().toISOString()), 3]])
+const weights = new Map()
+;[[0, 68.6], [3, 68.9], [7, 69.4], [12, 70.1]].forEach(([daysAgo, kg]) => {
+  weights.set(parisDay(new Date(Date.now() - daysAgo * 86_400_000).toISOString()), kg)
+})
+const today = () => parisDay(new Date().toISOString())
+
+export async function getHydration(date = today()) {
+  await wait(150)
+  return { date, glasses: water.get(date) ?? 0, goalGlasses: GOAL_GLASSES }
+}
+
+export async function setHydration(glasses, date = today()) {
+  await wait(150)
+  if (!Number.isInteger(glasses) || glasses < 0 || glasses > 30) fail(400, 'glasses : un entier entre 0 et 30 est attendu')
+  water.set(date, glasses)
+  return { date, glasses, goalGlasses: GOAL_GLASSES }
+}
+
+export async function listWeight({ from, to } = {}) {
+  await wait(200)
+  return [...weights.entries()]
+    .filter(([date]) => (!from || date >= from) && (!to || date <= to))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, weightKg]) => ({ date, weightKg }))
+}
+
+export async function setWeight(weightKg, date = today()) {
+  await wait(200)
+  if (typeof weightKg !== 'number' || weightKg < 20 || weightKg > 400) fail(400, 'weightKg : un poids entre 20 et 400 kg est attendu')
+  const rounded = round1(weightKg)
+  weights.set(date, rounded)
+  return { date, weightKg: rounded }
+}
+
+export async function deleteWeight(date) {
+  await wait(150)
+  weights.delete(date)
+}
+
+export async function getChallenges() {
+  await wait(250)
+  const now = new Date()
+  const weekday = (now.getUTCDay() + 6) % 7 // lundi = 0
+  const weekStart = parisDay(new Date(now.getTime() - weekday * 86_400_000).toISOString())
+  const weekEnd = parisDay(new Date(now.getTime() + (6 - weekday) * 86_400_000).toISOString())
+  const inWeek = (date) => date >= weekStart && date <= weekEnd
+  const week = meals.filter((m) => inWeek(parisDay(m.eatenAt)))
+  const loggedDays = new Set(week.map((m) => parisDay(m.eatenAt))).size
+  const underGoal = [...new Set(week.map((m) => parisDay(m.eatenAt)))].filter((day) =>
+    week.filter((m) => parisDay(m.eatenAt) === day).reduce((sum, m) => sum + m.current.calories, 0) <= dailyGoal).length
+  const hydratedDays = [...water.entries()].filter(([date, glasses]) => inWeek(date) && glasses >= GOAL_GLASSES).length
+  const balanced = week.filter((m) => m.current.balanceScore >= 7).length
+  const weighIns = [...weights.keys()].filter(inWeek).length
+  const make = (id, title, description, current, target) => ({
+    id, title, description, current: Math.min(current, target), target, completed: current >= target,
+  })
+  return {
+    weekStart,
+    weekEnd,
+    challenges: [
+      make('logging', 'Régularité', 'Enregistrer vos repas 5 jours cette semaine', loggedDays, 5),
+      make('goal', "Sous l'objectif", `Rester sous ${dailyGoal} kcal pendant 4 jours`, underGoal, 4),
+      make('water', 'Hydratation', `Boire ${GOAL_GLASSES} verres d'eau pendant 5 jours`, hydratedDays, 5),
+      make('balance', 'Assiettes équilibrées', "Faire 5 repas avec un score d'équilibre d'au moins 7", balanced, 5),
+      make('weight', 'Suivi du poids', 'Vous peser 2 fois cette semaine', weighIns, 2),
+    ],
+  }
 }

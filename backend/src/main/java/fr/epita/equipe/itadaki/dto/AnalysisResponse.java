@@ -19,5 +19,7 @@ public record AnalysisResponse(
 		int calories,
 		Double confidence,
 		String comment,
-		Instant createdAt) {
+		Instant createdAt,
+		int balanceScore,
+		String balanceLabel) {
 }

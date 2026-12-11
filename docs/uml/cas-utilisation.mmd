@@ -1,0 +1,12 @@
+flowchart LR
+    U([Utilisateur])
+    U --- a(Analyser une photo)
+    U --- b(Corriger ou relancer l'analyse)
+    U --- c(Consulter l'historique)
+    U --- d(Voir l'évolution et l'objectif)
+    U --- e(Suivre eau et poids)
+    U --- f(Voir les défis de la semaine)
+    U --- g(Interroger le coach)
+    a -. utilise .-> IA([Groq])
+    b -. utilise .-> IA
+    g -. utilise .-> IA

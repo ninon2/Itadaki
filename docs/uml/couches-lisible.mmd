@@ -1,0 +1,40 @@
+flowchart LR
+    subgraph C["controller"]
+        direction TB
+        MC[MealController]
+        CC[CoachController]
+        OC["Goal, Stats, Hydration,<br/>Weight, Challenge<br/>Controller"]
+    end
+    subgraph S["service"]
+        direction TB
+        MS[MealService]
+        CT[CoachTools]
+        OS["Goal, Stats, Hydration,<br/>Weight, Challenge<br/>Service"]
+    end
+    subgraph A["interfaces (IA, photos)"]
+        direction TB
+        DA[["DishAnalyzer"]]
+        CA[["CoachAssistant"]]
+        PS[["PhotoStorage"]]
+    end
+    subgraph R["repository"]
+        direction TB
+        MR[MealRepository]
+        OR["Goal, Hydration,<br/>Weight Repository"]
+    end
+    subgraph E["entity"]
+        direction TB
+        M[Meal] --> AN[Analysis]
+        OE["UserGoal, HydrationLog,<br/>WeightEntry"]
+    end
+    MC --> MS
+    OC --> OS
+    CC --> CA
+    CA --> CT
+    CT --> OS
+    MS --> DA
+    MS --> PS
+    MS --> MR
+    OS --> OR
+    MR --> M
+    OR --> OE

@@ -21,6 +21,11 @@ export default function NutritionCard({ values }) {
           </div>
         ))}
       </dl>
+      {values.balanceScore != null && (
+        <p className={`balance ${values.balanceScore >= 8 ? 'good' : values.balanceScore >= 6 ? 'ok' : 'low'}`}>
+          Équilibre <strong>{values.balanceScore}/10</strong> · {values.balanceLabel}
+        </p>
+      )}
     </div>
   )
 }

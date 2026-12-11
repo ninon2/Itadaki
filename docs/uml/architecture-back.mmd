@@ -1,0 +1,58 @@
+classDiagram
+    direction TB
+    class MealController
+    class StatsController
+    class GoalController
+    class CoachController
+    class HydrationController
+    class WeightController
+    class ChallengeController
+    class MealService
+    class StatsService
+    class GoalService
+    class HydrationService
+    class WeightService
+    class ChallengeService
+    class CoachTools {
+        <<Spring AI tools>>
+    }
+    class NutritionCalculator
+    class MealBalance
+    class DishAnalyzer {
+        <<interface>>
+    }
+    class CoachAssistant {
+        <<interface>>
+    }
+    class SpringAiDishAnalyzer
+    class SpringAiCoachAssistant
+    class AnalysisSanityCheck
+    class PhotoStorage
+    class MealMapper
+    class ImageCompressor
+    MealController --> MealService
+    StatsController --> StatsService
+    GoalController --> GoalService
+    CoachController --> CoachAssistant
+    HydrationController --> HydrationService
+    WeightController --> WeightService
+    ChallengeController --> ChallengeService
+    MealService --> DishAnalyzer
+    MealService --> NutritionCalculator
+    MealService --> PhotoStorage
+    MealService --> MealMapper
+    MealMapper --> MealBalance
+    SpringAiDishAnalyzer --> AnalysisSanityCheck
+    SpringAiDishAnalyzer ..|> DishAnalyzer
+    SpringAiDishAnalyzer --> ImageCompressor
+    SpringAiCoachAssistant ..|> CoachAssistant
+    SpringAiCoachAssistant --> CoachTools
+    CoachTools --> StatsService
+    CoachTools --> GoalService
+    CoachTools --> HydrationService
+    CoachTools --> WeightService
+    CoachTools --> ChallengeService
+    ChallengeService --> StatsService
+    ChallengeService --> GoalService
+    ChallengeService --> HydrationService
+    ChallengeService --> WeightService
